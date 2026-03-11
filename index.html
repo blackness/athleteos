@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Athlete Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080b0f;
+      --surface: #0e1318;
+      --surface2: #141920;
+      --border: #1e2730;
+      --text: #f0f4f8;
+      --muted: #4a5568;
+      --accent-orange: #f97316;
+      --accent-blue: #3b82f6;
+      --accent-green: #10b981;
+      --accent-red: #ef4444;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Barlow', sans-serif;
+      font-weight: 400;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* ── Noise texture overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px; height: 64px;
+      background: rgba(8,11,15,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-brand {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900;
+      font-size: 22px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .nav-brand span { color: var(--accent-orange); }
+
+    .nav-actions { display: flex; align-items: center; gap: 12px; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 20px; border-radius: 6px; border: none;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 700; font-size: 14px; letter-spacing: 1px;
+      text-transform: uppercase; cursor: pointer;
+      transition: all 0.15s ease; text-decoration: none;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+
+    .btn-primary {
+      background: var(--accent-orange);
+      color: #fff;
+      box-shadow: 0 0 20px rgba(249,115,22,0.3);
+    }
+    .btn-primary:hover {
+      background: #fb923c;
+      box-shadow: 0 0 30px rgba(249,115,22,0.5);
+      transform: translateY(-1px);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 120px 40px 80px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    /* Radial glow behind hero */
+    .hero::after {
+      content: '';
+      position: absolute;
+      top: 20%; left: 50%;
+      transform: translateX(-50%);
+      width: 800px; height: 500px;
+      background: radial-gradient(ellipse, rgba(249,115,22,0.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Diagonal grid lines */
+    .hero-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+      background-size: 60px 60px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, black 0%, transparent 100%);
+    }
+
+    .hero-eyebrow {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 12px; font-weight: 700;
+      letter-spacing: 4px; text-transform: uppercase;
+      color: var(--accent-orange);
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeUp 0.6s ease forwards 0.2s;
+    }
+
+    .hero-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: clamp(64px, 10vw, 120px);
+      font-weight: 900;
+      line-height: 0.9;
+      letter-spacing: -1px;
+      text-transform: uppercase;
+      color: var(--text);
+      margin-bottom: 28px;
+      opacity: 0;
+      animation: fadeUp 0.6s ease forwards 0.35s;
+    }
+
+    .hero-title .line2 {
+      display: block;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(240,244,248,0.25);
+    }
+
+    .hero-title .accent { color: var(--accent-orange); }
+
+    .hero-sub {
+      font-size: 18px; font-weight: 300; color: var(--muted);
+      max-width: 520px; line-height: 1.6;
+      margin-bottom: 44px;
+      opacity: 0;
+      animation: fadeUp 0.6s ease forwards 0.5s;
+    }
+
+    .hero-cta {
+      display: flex; gap: 12px; flex-wrap: wrap; justify-content: center;
+      opacity: 0;
+      animation: fadeUp 0.6s ease forwards 0.65s;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      width: 100%; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: 0;
+    }
+
+    /* ── Products section ── */
+    .products {
+      position: relative; z-index: 1;
+      padding: 100px 40px;
+      max-width: 1200px; margin: 0 auto;
+    }
+
+    .section-label {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 4px; text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 60px;
+      display: flex; align-items: center; gap: 16px;
+    }
+
+    .section-label::after {
+      content: '';
+      flex: 1; height: 1px;
+      background: var(--border);
+    }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 2px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .product-card {
+      background: var(--surface);
+      padding: 40px;
+      display: flex; flex-direction: column;
+      gap: 0;
+      text-decoration: none;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .product-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--card-accent, var(--accent-orange));
+      transform: scaleX(0);
+      transition: transform 0.3s ease;
+      transform-origin: left;
+    }
+
+    .product-card:hover::before { transform: scaleX(1); }
+    .product-card:hover { background: var(--surface2); }
+
+    .product-card.coming-soon {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .product-card.coming-soon:hover { background: var(--surface); }
+    .product-card.coming-soon::before { display: none; }
+
+    .product-icon {
+      width: 48px; height: 48px;
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      margin-bottom: 24px;
+      background: var(--icon-bg, rgba(249,115,22,0.1));
+    }
+
+    .product-tag {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 3px; text-transform: uppercase;
+      color: var(--card-accent, var(--accent-orange));
+      margin-bottom: 8px;
+    }
+
+    .product-name {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 32px; font-weight: 800;
+      letter-spacing: -0.5px;
+      text-transform: uppercase;
+      color: var(--text);
+      margin-bottom: 12px;
+      line-height: 1;
+    }
+
+    .product-desc {
+      font-size: 14px; font-weight: 300;
+      color: var(--muted);
+      line-height: 1.6;
+      flex: 1;
+      margin-bottom: 32px;
+    }
+
+    .product-features {
+      display: flex; flex-direction: column; gap: 6px;
+      margin-bottom: 32px;
+    }
+
+    .product-feature {
+      font-size: 12px; font-weight: 500;
+      color: #2d3748;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .product-feature::before {
+      content: '';
+      width: 4px; height: 4px; border-radius: 50%;
+      background: var(--card-accent, var(--accent-orange));
+      flex-shrink: 0;
+    }
+
+    .product-link {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 13px; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--card-accent, var(--accent-orange));
+      text-decoration: none;
+      transition: gap 0.2s ease;
+    }
+
+    .product-card:hover .product-link { gap: 12px; }
+
+    .product-link-arrow { font-size: 16px; transition: transform 0.2s ease; }
+    .product-card:hover .product-link-arrow { transform: translateX(4px); }
+
+    .coming-badge {
+      display: inline-block;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 4px;
+    }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 48px 40px;
+      display: flex; justify-content: center;
+      gap: 0;
+    }
+
+    .stat-item {
+      flex: 1; max-width: 200px;
+      text-align: center;
+      padding: 0 32px;
+      border-right: 1px solid var(--border);
+    }
+    .stat-item:last-child { border-right: none; }
+
+    .stat-number {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 48px; font-weight: 900;
+      letter-spacing: -1px;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .stat-number span { color: var(--accent-orange); }
+
+    .stat-label {
+      font-size: 11px; font-weight: 500;
+      letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── Auth modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.8);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px;
+      width: 100%; max-width: 400px;
+      transform: translateY(20px);
+      transition: transform 0.2s ease;
+    }
+
+    .modal-overlay.open .modal { transform: translateY(0); }
+
+    .modal-title {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 28px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 1px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .modal-sub { font-size: 14px; color: var(--muted); margin-bottom: 28px; }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-label {
+      display: block;
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .form-input {
+      width: 100%; padding: 12px 16px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      color: var(--text); font-size: 15px;
+      font-family: 'Barlow', sans-serif;
+      outline: none; transition: border-color 0.15s;
+    }
+
+    .form-input:focus { border-color: var(--accent-orange); }
+    .form-input::placeholder { color: #2d3748; }
+
+    .form-error {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      color: #fca5a5;
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 13px; margin-bottom: 16px;
+    }
+
+    .form-success {
+      background: rgba(16,185,129,0.1);
+      border: 1px solid rgba(16,185,129,0.3);
+      color: #6ee7b7;
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 13px; margin-bottom: 16px;
+    }
+
+    .form-submit {
+      width: 100%; padding: 14px;
+      background: var(--accent-orange);
+      border: none; border-radius: 8px;
+      color: #fff;
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 16px; font-weight: 800;
+      letter-spacing: 2px; text-transform: uppercase;
+      cursor: pointer; transition: all 0.15s;
+      box-shadow: 0 4px 20px rgba(249,115,22,0.3);
+      margin-top: 8px;
+    }
+
+    .form-submit:hover { background: #fb923c; transform: translateY(-1px); }
+    .form-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .form-toggle {
+      text-align: center; margin-top: 20px;
+      font-size: 13px; color: var(--muted);
+    }
+
+    .form-toggle button {
+      background: none; border: none;
+      color: var(--accent-orange); font-size: 13px;
+      font-family: 'Barlow', sans-serif;
+      cursor: pointer; font-weight: 600;
+    }
+
+    .modal-close {
+      position: absolute; top: 16px; right: 16px;
+      background: none; border: none;
+      color: var(--muted); font-size: 20px;
+      cursor: pointer; line-height: 1;
+      padding: 4px 8px; border-radius: 4px;
+      transition: color 0.15s;
+    }
+    .modal-close:hover { color: var(--text); }
+
+    /* ── Footer ── */
+    footer {
+      padding: 40px;
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap; gap: 16px;
+    }
+
+    .footer-brand {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-weight: 900; font-size: 16px;
+      letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .footer-brand span { color: var(--accent-orange); }
+
+    .footer-links {
+      display: flex; gap: 24px;
+    }
+
+    .footer-link {
+      font-size: 12px; font-weight: 500;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--muted); text-decoration: none;
+      transition: color 0.15s;
+    }
+    .footer-link:hover { color: var(--text); }
+
+    /* ── User bar (signed in) ── */
+    .user-bar {
+      display: flex; align-items: center; gap: 12px;
+    }
+
+    .user-email {
+      font-size: 13px; color: var(--muted);
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      nav { padding: 0 20px; }
+      .hero { padding: 100px 20px 60px; }
+      .hero-title { font-size: clamp(48px, 14vw, 80px); }
+      .products { padding: 60px 20px; }
+      .products-grid { grid-template-columns: 1fr; }
+      .stats-bar { padding: 32px 20px; gap: 0; flex-wrap: wrap; }
+      .stat-item { min-width: 50%; border-right: none; border-bottom: 1px solid var(--border); padding: 20px; }
+      .stat-item:last-child { border-bottom: none; }
+      footer { padding: 24px 20px; flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Nav -->
+  <nav>
+    <div class="nav-brand">Athlete<span>OS</span></div>
+    <div class="nav-actions" id="navActions">
+      <button class="btn btn-ghost" onclick="openModal('signin')">Sign In</button>
+      <button class="btn btn-primary" onclick="openModal('signup')">Get Started</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-grid"></div>
+    <p class="hero-eyebrow">Performance Intelligence Platform</p>
+    <h1 class="hero-title">
+      Built for<br>
+      <span class="line2">Athletes</span><br>
+      <span class="accent">Who Compete.</span>
+    </h1>
+    <p class="hero-sub">One platform. Every tool you need to track, time, and elevate athletic performance — from the training room to the finish line.</p>
+    <div class="hero-cta">
+      <button class="btn btn-primary" onclick="openModal('signup')">Start Free →</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Explore Tools</button>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-number">3<span>+</span></div>
+      <div class="stat-label">Integrated Tools</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-number">300<span>+</span></div>
+      <div class="stat-label">Athletes Per Event</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-number">.25<span>s</span></div>
+      <div class="stat-label">Timing Precision</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-number">1<span>×</span></div>
+      <div class="stat-label">Login, All Tools</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Products -->
+  <section class="products" id="products">
+    <div class="section-label">The Platform</div>
+
+    <div class="products-grid">
+
+      <!-- StatStream -->
+      <div class="product-card"
+        style="--card-accent: #3b82f6; --icon-bg: rgba(59,130,246,0.1);"
+        onclick="launchApp('https://statstream.vercel.app', 'statstream')">
+        <div class="product-icon">🏀</div>
+        <div class="product-tag">Live Game Tracking</div>
+        <div class="product-name">StatStream</div>
+        <div class="product-desc">Real-time stat tracking for basketball coaches. Box scores, player stats, live game management — all from your phone on the sideline.</div>
+        <div class="product-features">
+          <div class="product-feature">Live game stat entry</div>
+          <div class="product-feature">Player box scores</div>
+          <div class="product-feature">Team & roster management</div>
+          <div class="product-feature">Public game viewing</div>
+        </div>
+        <div class="product-link">
+          Open StatStream <span class="product-link-arrow">→</span>
+        </div>
+      </div>
+
+      <!-- Training -->
+      <div class="product-card"
+        style="--card-accent: #f97316; --icon-bg: rgba(249,115,22,0.1);"
+        onclick="launchApp('https://statstream-training.vercel.app', 'training')">
+        <div class="product-icon">⚡</div>
+        <div class="product-tag">Training & Development</div>
+        <div class="product-name">Training</div>
+        <div class="product-desc">Drill tracking, personal records, and performance trends. Build custom drill libraries, log race times, and see your athletes improve over time.</div>
+        <div class="product-features">
+          <div class="product-feature">Custom drill library</div>
+          <div class="product-feature">PR tracker across sports</div>
+          <div class="product-feature">Race stopwatch with splits</div>
+          <div class="product-feature">Performance history & trends</div>
+        </div>
+        <div class="product-link">
+          Open Training <span class="product-link-arrow">→</span>
+        </div>
+      </div>
+
+      <!-- Race Timing -->
+      <div class="product-card coming-soon"
+        style="--card-accent: #10b981; --icon-bg: rgba(16,185,129,0.1);">
+        <div class="product-icon">⏱</div>
+        <div class="product-tag">Race Management</div>
+        <div class="product-name">Race Timing</div>
+        <div class="product-desc">Professional finish-line timing for events up to 300 athletes. Running, cycling, swimming, triathlon — bib entry, wave starts, live results.</div>
+        <div class="product-features">
+          <div class="product-feature">Bib-entry finish line timing</div>
+          <div class="product-feature">Multi-checkpoint triathlon splits</div>
+          <div class="product-feature">Live results scoreboard</div>
+          <div class="product-feature">Age group & category results</div>
+        </div>
+        <span class="coming-badge">Coming Soon</span>
+      </div>
+
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-brand">Athlete<span>OS</span></div>
+    <div class="footer-links">
+      <a href="#" class="footer-link">Privacy</a>
+      <a href="#" class="footer-link">Terms</a>
+      <a href="mailto:hello@athleteos.app" class="footer-link">Contact</a>
+    </div>
+  </footer>
+
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="modalOverlay" onclick="handleOverlayClick(event)">
+    <div class="modal" style="position:relative;">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script>
+    // ── Supabase config ── replace with your values
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL'
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY'
+
+    // ── Minimal Supabase auth client ──
+    const supabase = {
+      async signIn(email, password) {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+          body: JSON.stringify({ email, password })
+        })
+        const data = await res.json()
+        if (data.error) throw new Error(data.error_description || data.error)
+        localStorage.setItem('sb-session', JSON.stringify(data))
+        return data
+      },
+      async signUp(email, password, fullName) {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+          body: JSON.stringify({ email, password, data: { full_name: fullName } })
+        })
+        const data = await res.json()
+        if (data.error) throw new Error(data.error_description || data.error)
+        return data
+      },
+      async signOut() {
+        const session = this.getSession()
+        if (session?.access_token) {
+          await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${session.access_token}`, 'apikey': SUPABASE_ANON_KEY }
+          })
+        }
+        localStorage.removeItem('sb-session')
+      },
+      getSession() {
+        try { return JSON.parse(localStorage.getItem('sb-session')) } catch { return null }
+      }
+    }
+
+    // ── App launch — pass token to sub-app via URL hash ──
+    function launchApp(url, appName) {
+      const session = supabase.getSession()
+      if (session?.access_token) {
+        // Pass token so the sub-app can pick up the session immediately
+        window.location.href = `${url}#access_token=${session.access_token}&refresh_token=${session.refresh_token}&type=recovery`
+      } else {
+        window.location.href = url
+      }
+    }
+
+    // ── Check session on load ──
+    function checkSession() {
+      const session = supabase.getSession()
+      if (session?.user) {
+        const email = session.user.email
+        document.getElementById('navActions').innerHTML = `
+          <span class="user-email">${email}</span>
+          <button class="btn btn-ghost" onclick="handleSignOut()">Sign Out</button>
+        `
+      }
+    }
+
+    async function handleSignOut() {
+      await supabase.signOut()
+      document.getElementById('navActions').innerHTML = `
+        <button class="btn btn-ghost" onclick="openModal('signin')">Sign In</button>
+        <button class="btn btn-primary" onclick="openModal('signup')">Get Started</button>
+      `
+    }
+
+    // ── Modal ──
+    let pendingApp = null
+
+    function openModal(mode, appRedirect) {
+      pendingApp = appRedirect || null
+      renderModal(mode)
+      document.getElementById('modalOverlay').classList.add('open')
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('open')
+      pendingApp = null
+    }
+
+    function handleOverlayClick(e) {
+      if (e.target === document.getElementById('modalOverlay')) closeModal()
+    }
+
+    function renderModal(mode) {
+      const isSignUp = mode === 'signup'
+      document.getElementById('modalContent').innerHTML = `
+        <div class="modal-title">${isSignUp ? 'Create Account' : 'Welcome Back'}</div>
+        <div class="modal-sub">${isSignUp ? 'One account. All tools.' : 'Sign in to your account'}</div>
+        <div id="formMsg"></div>
+        ${isSignUp ? `<div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-input" type="text" id="fullName" placeholder="Jane Smith" />
+        </div>` : ''}
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" type="email" id="authEmail" placeholder="you@example.com" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" id="authPassword" placeholder="••••••••"
+            onkeydown="if(event.key==='Enter') submitAuth(${isSignUp})" />
+        </div>
+        <button class="form-submit" id="submitBtn" onclick="submitAuth(${isSignUp})">
+          ${isSignUp ? '🚀 Create Account' : '🔐 Sign In'}
+        </button>
+        <div class="form-toggle">
+          ${isSignUp
+            ? `Already have an account? <button onclick="renderModal('signin')">Sign in</button>`
+            : `No account? <button onclick="renderModal('signup')">Sign up free</button>`
+          }
+        </div>
+      `
+    }
+
+    async function submitAuth(isSignUp) {
+      const btn = document.getElementById('submitBtn')
+      const msg = document.getElementById('formMsg')
+      const email = document.getElementById('authEmail')?.value?.trim()
+      const password = document.getElementById('authPassword')?.value
+      const fullName = document.getElementById('fullName')?.value?.trim()
+
+      if (!email || !password) {
+        msg.innerHTML = '<div class="form-error">Please fill in all fields</div>'
+        return
+      }
+
+      btn.disabled = true
+      btn.textContent = 'Please wait...'
+      msg.innerHTML = ''
+
+      try {
+        if (isSignUp) {
+          await supabase.signUp(email, password, fullName)
+          msg.innerHTML = '<div class="form-success">✓ Account created! Check your email to verify.</div>'
+          btn.textContent = 'Check your email'
+        } else {
+          await supabase.signIn(email, password)
+          closeModal()
+          checkSession()
+          if (pendingApp) launchApp(pendingApp)
+        }
+      } catch (err) {
+        msg.innerHTML = `<div class="form-error">⚠️ ${err.message}</div>`
+        btn.disabled = false
+        btn.textContent = isSignUp ? '🚀 Create Account' : '🔐 Sign In'
+      }
+    }
+
+    // Init
+    checkSession()
+  </script>
+</body>
+</html>
